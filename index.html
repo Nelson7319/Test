@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Music Video Wallpaper — Visual Prototype</title>
+<title>Music Video Wallpaper — Media Prototype 0.4</title>
 <style>
 :root{color-scheme:dark;--glass:rgba(105,105,110,.25);--border:rgba(255,255,255,.82);--panel-width:680px;--bottom:6vh}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:'Segoe UI',Arial,sans-serif;background:#0e1119;color:#fff;font-variant-numeric:tabular-nums}
@@ -28,43 +28,54 @@
 <body>
 <main id="wallpaper">
 <div id="ambient" aria-hidden="true"></div>
-<video id="background-video" muted playsinline loop preload="metadata"></video>
-<div id="youtube-area"><div id="youtube-player"></div></div>
 <section id="panel" aria-label="Now playing">
-<img id="cover" alt="Illustrative placeholder cover art">
-<div id="track-info"><h1 id="title">Blinding Lights</h1><p id="artist">The Weeknd</p><div id="progress" role="progressbar" aria-label="Track position" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0"><div id="fill"></div></div><div class="times"><span id="elapsed">0:00</span><span id="duration">3:20</span></div></div>
+<img id="cover" alt="Album artwork">
+<div id="track-info"><h1 id="title">Waiting for music</h1><p id="artist">Play a song in Spotify</p><div id="progress" role="progressbar" aria-label="Track position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div id="fill"></div></div><div class="times"><span id="elapsed">--:--</span><span id="duration">--:--</span></div></div>
 </section>
-<div id="tools"><button id="toggle" type="button">Pause demo</button><label class="file-btn">Load video<input id="file" type="file" accept="video/*"></label><button id="yt" type="button">YouTube test</button><button id="hide" type="button">Hide tools</button></div>
-<div id="notice" role="status">Visual demo · Spotify not connected</div>
+<div id="tools"><button id="hide" type="button">Hide diagnostics</button></div>
+<div id="notice" role="status" style="white-space:pre-line">v0.4 · Checking media integration…</div>
 </main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id), wall=$('wallpaper'), video=$('background-video');
-const demo={title:'Blinding Lights',artist:'The Weeknd',duration:200};
-// Original illustrative artwork; not the official album cover.
-const artwork='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#40172a"/><stop offset="1" stop-color="#131522"/></linearGradient><radialGradient id="r"><stop stop-color="#f4b398"/><stop offset="1" stop-color="#a83542"/></radialGradient></defs><path fill="url(#g)" d="M0 0h160v160H0z"/><circle cx="107" cy="55" r="38" fill="url(#r)"/><path fill="#1b1726" d="M0 104 40 75 65 111 94 90 160 126v34H0z"/><path d="M0 141 160 128M0 151 160 138" stroke="#c46161" stroke-opacity=".4"/></svg>';
-$('cover').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artwork);
-let mode='demo', playing=true, position=0, duration=demo.duration, stamp=performance.now(), objectURL=null, ytPlayer=null, ytReady=false, ytScriptRequested=false;
-const format=n=>{n=Math.max(0,Math.floor(Number.isFinite(n)?n:0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
-function render(){const t= Math.max(0,Math.min(duration,position));$('elapsed').textContent=format(t);$('duration').textContent=format(duration);$('fill').style.width=(duration>0?t/duration*100:0)+'%';$('progress').setAttribute('aria-valuemax',Math.round(duration));$('progress').setAttribute('aria-valuenow',Math.round(t));$('toggle').textContent=playing?'Pause '+(mode==='demo'?'demo':'video'):'Play '+(mode==='demo'?'demo':'video');}
-function notice(s){$('notice').textContent=s;}
-function releaseVideo(){video.pause();video.removeAttribute('src');video.load();if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}}
-function stopYouTube(){if(ytReady){try{ytPlayer.stopVideo()}catch(e){}}wall.classList.remove('youtube-mode');}
-function setMode(next){if(mode==='youtube'&&next!=='youtube')stopYouTube();if(mode==='local'&&next!=='local')releaseVideo();mode=next;wall.classList.toggle('has-video',next==='local');wall.classList.toggle('youtube-mode',next==='youtube');position=0;duration=demo.duration;stamp=performance.now();playing=next==='demo';$('yt').textContent=next==='youtube'?'Return to demo':'YouTube test';render();}
-function showDemo(){setMode('demo');notice('Visual demo · Spotify not connected');}
-$('toggle').onclick=()=>{if(mode==='youtube'){if(ytReady){if(playing)ytPlayer.pauseVideo();else ytPlayer.playVideo();}return;}if(mode==='local'){if(video.paused)video.play().catch(e=>notice('Playback blocked: '+e.message));else video.pause();return;}playing=!playing;stamp=performance.now();render();};
-$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;if(mode==='local')releaseVideo();setMode('local');objectURL=URL.createObjectURL(f);video.src=objectURL;video.play().catch(e=>notice('Press Play video: '+e.message));notice('Local video preview · sample track information');$('file').value='';};
-video.addEventListener('loadedmetadata',()=>{if(mode==='local'&&Number.isFinite(video.duration)){duration=video.duration;render();}});video.addEventListener('play',()=>{if(mode==='local'){playing=true;render();}});video.addEventListener('pause',()=>{if(mode==='local'){playing=false;render();}});video.addEventListener('error',()=>{if(mode==='local')notice('Video could not load. Try an MP4 supported by your browser.');});
-// The separate YouTube test retains the official player and places the panel below it.
-// Never cover the embedded player, disable its advertisements, or play it when the demo is selected.
-function startYouTube(){if(mode==='youtube'){showDemo();return;}setMode('youtube');notice('YouTube test · click Play in the player');if(ytReady){ytPlayer.cueVideoById('4NRXx6U8ABQ');return;}if(ytScriptRequested)return;ytScriptRequested=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytScriptRequested=false;notice('YouTube API failed to load');};document.head.appendChild(s);}
-$('yt').onclick=startYouTube;
-window.onYouTubeIframeAPIReady=()=>{const playerVars={playsinline:1};if(/^https?:$/.test(location.protocol))playerVars.origin=location.origin;ytPlayer=new YT.Player('youtube-player',{videoId:'4NRXx6U8ABQ',playerVars,events:{onReady:()=>{ytReady=true;if(mode!=='youtube')stopYouTube();else notice('YouTube ready · use the player controls');},onStateChange:e=>{if(mode!=='youtube'){if(e.data===1)stopYouTube();return;}playing=e.data===1;render();},onError:e=>{if(mode==='youtube')notice('YouTube error '+e.data);}}});};
-$('hide').onclick=()=>{$('tools').hidden=true;$('tools').style.display='none';notice('');};
-// Double-click the music panel to restore the temporary test controls.
-$('panel').ondblclick=()=>{$('tools').hidden=false;$('tools').style.display='flex';};
-function tick(now){const delta=Math.max(0,(now-stamp)/1000);stamp=now;if(mode==='demo'&&playing)position=(position+delta)%duration;else if(mode==='local'){position=video.currentTime;}else if(mode==='youtube'&&ytReady){try{position=ytPlayer.getCurrentTime()||0;duration=ytPlayer.getDuration()||demo.duration;}catch(e){}}render();requestAnimationFrame(tick);}
-render();requestAnimationFrame(tick);
+const $ = id => document.getElementById(id);
+const fallback = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#242631"/><path d="M43 68V29l31-7v38M43 29l31-7" fill="none" stroke="#c1c3ce" stroke-width="4" stroke-linejoin="round"/><ellipse cx="35" cy="70" rx="10" ry="7" fill="#c1c3ce"/><ellipse cx="66" cy="62" rx="10" ry="7" fill="#c1c3ce"/></svg>');
+$('cover').src = fallback;
+$('cover').onerror = () => { if ($('cover').src !== fallback) $('cover').src = fallback; };
+let enabled = null, trackKey = null, title = '', artist = '', state = 'unknown';
+let position = 0, duration = 0, hasTimeline = false, anchor = performance.now();
+let thumbnail = false, counts = {status:0, properties:0, thumbnail:0, playback:0, timeline:0};
+const registered = [], missing = [], errors = [];
+const format = seconds => {const s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+function current(now=performance.now()) {return hasTimeline ? Math.max(0, Math.min(duration,position+(state==='playing' ? Math.max(0,now-anchor)/1000 : 0))) : 0;}
+function clearTimeline(){hasTimeline=false;position=0;duration=0;anchor=performance.now();}
+function render(now=performance.now()) {
+  const valid=enabled!==false && !!title && hasTimeline;
+  const t=valid?current(now):0;
+  $('elapsed').textContent=valid?format(t):'--:--';
+  $('duration').textContent=valid?format(duration):'--:--';
+  $('fill').style.width=(valid?100*t/duration:0)+'%';
+  $('progress').setAttribute('aria-valuemax',valid?String(Math.ceil(duration)):'0');
+  $('progress').setAttribute('aria-valuenow',String(Math.floor(t)));
+  $('progress').setAttribute('aria-valuetext',valid?format(t)+' / '+format(duration):'Timeline unavailable');
+}
+function diagnostics(){
+  $('notice').textContent=['v0.4 · Windows media detection', 'Native listeners: '+registered.length+'/5', 'Media integration: '+(enabled===null?'no status event yet':enabled?'enabled':'disabled'), 'Track: '+(title||'waiting')+' · '+state, 'Artwork: '+(thumbnail?'received':'waiting'), 'Timeline: '+(hasTimeline?'received':'not available yet'), 'Events: '+Object.entries(counts).map(([k,v])=>k+' '+v).join(' / '), missing.length?'Missing API: '+missing.join(', '):'',errors.length?'Registration errors: '+errors.join('; '):''].filter(Boolean).join('\n');
+}
+function showTrack(){
+  $('title').textContent=enabled===false?'Media integration disabled':title||'Waiting for music';
+  $('artist').textContent=enabled===false?'Enable it in Wallpaper Engine settings':title?artist||'Unknown artist':'Play a song in Spotify';
+}
+function onStatus(e){counts.status++;enabled=!!e.enabled;if(!enabled){title='';artist='';trackKey=null;state='unknown';thumbnail=false;$('cover').src=fallback;clearTimeline();}showTrack();render();diagnostics();}
+function onProperties(e){counts.properties++;const newTitle=String(e.title||''),newArtist=String(e.artist||'');const key=JSON.stringify([newTitle,newArtist,e.albumTitle||'']);if(trackKey!==null && key!==trackKey){clearTimeline();thumbnail=false;$('cover').src=fallback;}trackKey=key;title=newTitle;artist=newArtist;if(!title)clearTimeline();showTrack();render();diagnostics();}
+function onThumbnail(e){counts.thumbnail++;const s=typeof e.thumbnail==='string'?e.thumbnail.trim():'';thumbnail=!!s;$('cover').src=s?(s.startsWith('data:image/')?s:'data:image/png;base64,'+s):fallback;diagnostics();}
+function onPlayback(e){counts.playback++;position=current();anchor=performance.now();const api=window.wallpaperMediaIntegration||{};const nested=api.playback||{};const match=(flat,key,fallbackValue)=>e.state===(api[flat]??nested[key]??fallbackValue);state=match('PLAYBACK_PLAYING','PLAYING',1)?'playing':match('PLAYBACK_PAUSED','PAUSED',2)?'paused':match('PLAYBACK_STOPPED','STOPPED',0)?'stopped':'unknown';if(state==='stopped'){position=0;}render();diagnostics();}
+function onTimeline(e){counts.timeline++;const d=Number(e.duration),p=Number(e.position);if(Number.isFinite(d)&&d>0&&Number.isFinite(p)&&p>=0){duration=d;position=Math.min(d,p);anchor=performance.now();hasTimeline=true;}else clearTimeline();render();diagnostics();}
+function register(name,fn){const api='wallpaperRegisterMedia'+name+'Listener';if(typeof window[api]!=='function'){missing.push(name);return;}try{window[api](fn);registered.push(name);}catch(e){errors.push(name+': '+e.message);}}
+// Register immediately, as required by the native Wallpaper Engine API.
+register('Status',onStatus);register('Properties',onProperties);register('Thumbnail',onThumbnail);register('Playback',onPlayback);register('Timeline',onTimeline);
+$('hide').onclick=()=>{$('tools').style.display='none';$('notice').style.display='none';};
+$('panel').ondblclick=()=>{$('tools').style.display='flex';$('notice').style.display='block';};
+showTrack();diagnostics();render();setInterval(()=>render(),100);
 </script>
 </body>
 </html>
