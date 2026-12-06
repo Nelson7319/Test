@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Music Video Wallpaper — Hybrid Prototype 0.5.1</title>
+<title>Music Video Wallpaper — Hybrid Diagnostic 0.5.2</title>
 <style>
 :root{color-scheme:dark;--glass:rgba(105,105,110,.25);--border:rgba(255,255,255,.82);--panel-width:680px;--bottom:6vh}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:'Segoe UI',Arial,sans-serif;background:#0e1119;color:#fff;font-variant-numeric:tabular-nums}
@@ -24,23 +24,32 @@
 @media(max-width:560px){#panel{width:calc(100vw - 28px);grid-template-columns:64px minmax(0,1fr);padding:12px;gap:12px}#cover{width:64px;height:64px}#title{font-size:18px}#artist{font-size:12px;margin:3px 0 9px}#tools{gap:4px;right:7px}button,.file-btn{font-size:11px;padding:6px 8px}}
 @media(prefers-reduced-motion:reduce){#ambient::before{animation:none}}
 
-#hybrid-setup{position:absolute;left:16px;top:16px;z-index:4;width:min(470px,48vw);font-size:12px;background:#141821cc;border:1px solid #ffffff55;border-radius:7px;padding:10px;display:grid;gap:6px}
-#hybrid-url{width:100%;background:#12141d;color:white;border:1px solid #ffffff66;border-radius:4px;padding:7px;font:12px Segoe UI,Arial,sans-serif}
-#hybrid-frame{position:absolute;top:155px;left:50%;transform:translateX(-50%);width:min(1000px,72vw);height:max(230px,calc(94vh - 305px));border:1px solid #ffffff55;border-radius:5px;background:#171717;display:none}
-#hybrid-status{color:#ddd;overflow-wrap:anywhere}
+/* Keep the known-good media layout intact until a test is requested. */
+#testbar{position:absolute;z-index:3;left:14px;top:14px;right:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#141821d9;border:1px solid #ffffff55;border-radius:7px;padding:9px 12px;font-size:12px}
+#testbar .actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#test-state{flex:1;min-width:120px;overflow-wrap:anywhere;color:#ddd}
+#notice{top:70px;max-width:calc(100vw - 28px)}
+#tools{display:none}
+#test-region{display:none;position:absolute;left:14px;right:14px;top:185px;bottom:calc(var(--bottom) + 140px);min-height:0;align-items:center;justify-content:center}
+#wallpaper.frame-active #test-region{display:flex}
+#test-region iframe{width:min(100%,1050px);height:100%;min-height:0;border:1px solid #ffffff55;border-radius:6px;background:#171717;display:block}
+#wallpaper.frame-active #ambient::before{animation:none}
+#wallpaper.frame-active #panel{backdrop-filter:none;-webkit-backdrop-filter:none}
+#wallpaper.hide-debug #notice{display:none!important}
+@media(max-width:650px){#notice{top:112px}#test-region{top:235px;bottom:calc(var(--bottom) + 105px)}#testbar{gap:4px}#test-state{flex-basis:100%}}
 </style>
 </head>
 <body>
 <main id="wallpaper">
 <div id="ambient" aria-hidden="true"></div>
-<div id="hybrid-setup"><strong>v0.5.1 · Hosted player test</strong><label for="hybrid-url">GitHub Pages player.html URL</label><input id="hybrid-url" type="url" value="https://nelson7319.github.io/Test/player.html" readonly spellcheck="false"><div><button id="hybrid-load" type="button">Reload hosted player</button> <button id="hybrid-unload" type="button">Unload</button></div><div id="hybrid-status" role="status">The hosted player will load automatically.</div></div>
-<iframe id="hybrid-frame" title="Hosted playback test" allow="fullscreen; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<div id="testbar"><div class="actions"><strong>v0.5.2 · Hybrid test</strong><button id="load-player" type="button">Load video test</button><button id="unload-player" type="button" disabled>Unload video</button><button id="toggle-debug" type="button">Hide diagnostics</button></div><span id="test-state" role="status">Video not loaded. Test Spotify first.</span></div>
+<div id="test-region" aria-label="Separate hosted video test"></div>
 <section id="panel" aria-label="Now playing">
 <img id="cover" alt="Album artwork">
 <div id="track-info"><h1 id="title">Waiting for music</h1><p id="artist">Play a song in Spotify</p><div id="progress" role="progressbar" aria-label="Track position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div id="fill"></div></div><div class="times"><span id="elapsed">--:--</span><span id="duration">--:--</span></div></div>
 </section>
 <div id="tools"><button id="hide" type="button">Hide diagnostics</button></div>
-<div id="notice" role="status" style="white-space:pre-line">v0.5.1 · Checking media integration…</div>
+<div id="notice" role="status" style="white-space:pre-line">v0.5.2 · Checking media integration…</div>
 </main>
 <script>
 'use strict';
@@ -66,7 +75,7 @@ function render(now=performance.now()) {
   $('progress').setAttribute('aria-valuetext',valid?format(t)+' / '+format(duration):'Timeline unavailable');
 }
 function diagnostics(){
-  $('notice').textContent=['v0.5.1 · Windows media detection', 'Native listeners: '+registered.length+'/5', 'Media integration: '+(enabled===null?'no status event yet':enabled?'enabled':'disabled'), 'Track: '+(title||'waiting')+' · '+state, 'Artwork: '+(thumbnail?'received':'waiting'), 'Timeline: '+(hasTimeline?'received':'not available yet'), 'Events: '+Object.entries(counts).map(([k,v])=>k+' '+v).join(' / '), missing.length?'Missing API: '+missing.join(', '):'',errors.length?'Registration errors: '+errors.join('; '):''].filter(Boolean).join('\n');
+  $('notice').textContent=['v0.5.2 · Windows media detection', 'Native listeners: '+registered.length+'/5', 'Media integration: '+(enabled===null?'no status event yet':enabled?'enabled':'disabled'), 'Track: '+(title||'waiting')+' · '+state, 'Artwork: '+(thumbnail?'received':'waiting'), 'Timeline: '+(hasTimeline?'received':'not available yet'), 'Events: '+Object.entries(counts).map(([k,v])=>k+' '+v).join(' / '), missing.length?'Missing API: '+missing.join(', '):'',errors.length?'Registration errors: '+errors.join('; '):''].filter(Boolean).join('\n');
 }
 function showTrack(){
   $('title').textContent=enabled===false?'Media integration disabled':title||'Waiting for music';
@@ -83,25 +92,32 @@ register('Status',onStatus);register('Properties',onProperties);register('Thumbn
 $('hide').onclick=()=>{$('tools').style.display='none';$('notice').style.display='none';};
 $('panel').ondblclick=()=>{$('tools').style.display='flex';$('notice').style.display='block';};
 showTrack();diagnostics();render();setInterval(()=>render(),100);
-// Optional: set this to your real GitHub Pages player URL before import.
-const HOSTED_PLAYER_URL = 'https://nelson7319.github.io/Test/player.html';
-const frame=$('hybrid-frame'), urlInput=$('hybrid-url'), hybridStatus=$('hybrid-status');
-let loadedURL='';
-function loadHosted(){
-  try {
-    const url=new URL(urlInput.value.trim());
-    if(url.protocol!=='https:' || !url.hostname.endsWith('.github.io') || url.username || url.password || !url.pathname.endsWith('/player.html')) throw new Error('Use the HTTPS GitHub Pages URL ending in /player.html.');
-    loadedURL=url.href;
-    hybridStatus.textContent='Loading hosted page…';
-    frame.style.display='block';frame.src=loadedURL;
-    try{localStorage.setItem('hybridPlayerURL',loadedURL);}catch(e){}
-  }catch(e){hybridStatus.textContent=e.message;}
-}
-frame.addEventListener('load',()=>{if(loadedURL)hybridStatus.textContent='Frame load event received. Check whether the player appears and can play.';});
-$('hybrid-load').onclick=loadHosted;
-$('hybrid-unload').onclick=()=>{loadedURL='';frame.removeAttribute('src');frame.style.display='none';hybridStatus.textContent='Hosted player unloaded.';};
-try{urlInput.value=HOSTED_PLAYER_URL||localStorage.getItem('hybridPlayerURL')||'';}catch(e){urlInput.value=HOSTED_PLAYER_URL;}
-if(urlInput.value)loadHosted();
+// Deliberately do not create a remote frame until the user requests the test.
+const hostURL='https://nelson7319.github.io/Test/player.html';
+let testFrame=null, loadTimer=null;
+const setTestState=s=>{$('test-state').textContent=s;};
+$('load-player').onclick=()=>{
+  if(testFrame)return;
+  const baseline=Object.values(counts).reduce((a,b)=>a+b,0);
+  setTestState('Loading video. Media events before load: '+baseline+'.');
+  $('wallpaper').classList.add('frame-active');
+  $('load-player').disabled=true;$('unload-player').disabled=false;
+  const f=document.createElement('iframe');testFrame=f;f.title='Hosted YouTube playback test';f.referrerPolicy='strict-origin-when-cross-origin';f.allow='fullscreen; encrypted-media';
+  f.addEventListener('load',()=>{if(testFrame!==f)return;clearTimeout(loadTimer);setTestState('Frame loaded; click Play to test. Skip a Spotify song and check event counts.');});
+  f.addEventListener('error',()=>{if(testFrame===f)setTestState('Frame load error. Unload and check media events.');});
+  f.src=hostURL;$('test-region').appendChild(f);
+  loadTimer=setTimeout(()=>{if(testFrame===f)setTestState('No frame load confirmation yet. You can unload the test.');},15000);
+};
+$('unload-player').onclick=()=>{
+  clearTimeout(loadTimer);if(testFrame)testFrame.remove();testFrame=null;
+  $('wallpaper').classList.remove('frame-active');$('load-player').disabled=false;$('unload-player').disabled=true;
+  setTestState('Video unloaded. Skip a Spotify song to check whether events recover.');
+};
+$('toggle-debug').onclick=()=>{const hidden=$('wallpaper').classList.toggle('hide-debug');$('toggle-debug').textContent=hidden?'Show diagnostics':'Hide diagnostics';};
+// Use actual diagnostics height so the player never sits behind the test controls.
+function fitTestRegion(){const header=$('testbar').getBoundingClientRect();const notice=$('notice').getBoundingClientRect();$('test-region').style.top=(Math.max(header.bottom, $('wallpaper').classList.contains('hide-debug')?0:notice.bottom)+12)+'px';}
+if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(fitTestRegion);ro.observe($('testbar'));ro.observe($('notice'));}
+window.addEventListener('resize',fitTestRegion);fitTestRegion();
 </script>
 </body>
 </html>
