@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Music Video Wallpaper — Hybrid Diagnostic 0.5.2</title>
+<title>Music Video Wallpaper — Frame Isolation Diagnostic 0.5.3</title>
 <style>
 :root{color-scheme:dark;--glass:rgba(105,105,110,.25);--border:rgba(255,255,255,.82);--panel-width:680px;--bottom:6vh}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:'Segoe UI',Arial,sans-serif;background:#0e1119;color:#fff;font-variant-numeric:tabular-nums}
@@ -42,14 +42,14 @@
 <body>
 <main id="wallpaper">
 <div id="ambient" aria-hidden="true"></div>
-<div id="testbar"><div class="actions"><strong>v0.5.2 · Hybrid test</strong><button id="load-player" type="button">Load video test</button><button id="unload-player" type="button" disabled>Unload video</button><button id="toggle-debug" type="button">Hide diagnostics</button></div><span id="test-state" role="status">Video not loaded. Test Spotify first.</span></div>
+<div id="testbar"><div class="actions"><strong>v0.5.3 · Frame isolation</strong><button id="load-player" type="button">1. Empty frame</button><button id="load-static" type="button">2. Hosted (scripts off)</button><button id="load-active" type="button">3. Hosted player</button><button id="retry-media" type="button">Reconnect media</button><button id="unload-player" type="button" disabled>Unload video</button><button id="toggle-debug" type="button">Hide diagnostics</button></div><span id="test-state" role="status">No frame. Test Spotify first, then test each frame separately.</span></div>
 <div id="test-region" aria-label="Separate hosted video test"></div>
 <section id="panel" aria-label="Now playing">
 <img id="cover" alt="Album artwork">
 <div id="track-info"><h1 id="title">Waiting for music</h1><p id="artist">Play a song in Spotify</p><div id="progress" role="progressbar" aria-label="Track position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div id="fill"></div></div><div class="times"><span id="elapsed">--:--</span><span id="duration">--:--</span></div></div>
 </section>
 <div id="tools"><button id="hide" type="button">Hide diagnostics</button></div>
-<div id="notice" role="status" style="white-space:pre-line">v0.5.2 · Checking media integration…</div>
+<div id="notice" role="status" style="white-space:pre-line">v0.5.3 · Checking media integration…</div>
 </main>
 <script>
 'use strict';
@@ -75,7 +75,7 @@ function render(now=performance.now()) {
   $('progress').setAttribute('aria-valuetext',valid?format(t)+' / '+format(duration):'Timeline unavailable');
 }
 function diagnostics(){
-  $('notice').textContent=['v0.5.2 · Windows media detection', 'Native listeners: '+registered.length+'/5', 'Media integration: '+(enabled===null?'no status event yet':enabled?'enabled':'disabled'), 'Track: '+(title||'waiting')+' · '+state, 'Artwork: '+(thumbnail?'received':'waiting'), 'Timeline: '+(hasTimeline?'received':'not available yet'), 'Events: '+Object.entries(counts).map(([k,v])=>k+' '+v).join(' / '), missing.length?'Missing API: '+missing.join(', '):'',errors.length?'Registration errors: '+errors.join('; '):''].filter(Boolean).join('\n');
+  $('notice').textContent=['v0.5.3 · Windows media detection', 'Native listeners: '+registered.length+'/5', 'Media integration: '+(enabled===null?'no status event yet':enabled?'enabled':'disabled'), 'Track: '+(title||'waiting')+' · '+state, 'Artwork: '+(thumbnail?'received':'waiting'), 'Timeline: '+(hasTimeline?'received':'not available yet'), 'Events: '+Object.entries(counts).map(([k,v])=>k+' '+v).join(' / '), missing.length?'Missing API: '+missing.join(', '):'',errors.length?'Registration errors: '+errors.join('; '):''].filter(Boolean).join('\n');
 }
 function showTrack(){
   $('title').textContent=enabled===false?'Media integration disabled':title||'Waiting for music';
@@ -96,22 +96,42 @@ showTrack();diagnostics();render();setInterval(()=>render(),100);
 const hostURL='https://nelson7319.github.io/Test/player.html';
 let testFrame=null, loadTimer=null;
 const setTestState=s=>{$('test-state').textContent=s;};
-$('load-player').onclick=()=>{
+const frameButtons=['load-player','load-static','load-active'];
+let lastFrameCounts=null;
+function loadFrame(mode){
   if(testFrame)return;
-  const baseline=Object.values(counts).reduce((a,b)=>a+b,0);
-  setTestState('Loading video. Media events before load: '+baseline+'.');
+  lastFrameCounts={...counts};
+  setTestState('Loading '+mode+'; skip a song after the frame appears.');
   $('wallpaper').classList.add('frame-active');
-  $('load-player').disabled=true;$('unload-player').disabled=false;
-  const f=document.createElement('iframe');testFrame=f;f.title='Hosted YouTube playback test';f.referrerPolicy='strict-origin-when-cross-origin';f.allow='fullscreen; encrypted-media';
-  f.addEventListener('load',()=>{if(testFrame!==f)return;clearTimeout(loadTimer);setTestState('Frame loaded; click Play to test. Skip a Spotify song and check event counts.');});
-  f.addEventListener('error',()=>{if(testFrame===f)setTestState('Frame load error. Unload and check media events.');});
-  f.src=hostURL;$('test-region').appendChild(f);
-  loadTimer=setTimeout(()=>{if(testFrame===f)setTestState('No frame load confirmation yet. You can unload the test.');},15000);
-};
+  frameButtons.forEach(id=>$(id).disabled=true);$('unload-player').disabled=false;
+  const f=document.createElement('iframe');testFrame=f;f.title='Frame isolation test';f.referrerPolicy='strict-origin-when-cross-origin';
+  if(mode==='empty'){
+    f.setAttribute('sandbox','');
+    f.srcdoc='<html><body style="background:#252631;color:white;font:20px sans-serif;padding:32px">Empty iframe — no scripts, network or media.</body></html>';
+  }else if(mode==='hosted static'){
+    f.setAttribute('sandbox','');
+    f.src=hostURL;
+  }else{
+    f.allow='fullscreen; encrypted-media';f.src=hostURL;
+  }
+  f.addEventListener('load',()=>{if(testFrame!==f)return;clearTimeout(loadTimer);setTestState(mode+' loaded. Skip a Spotify song WITHOUT playing video.');});
+  f.addEventListener('error',()=>{if(testFrame===f)setTestState(mode+' frame error. Unload before the next test.');});
+  $('test-region').appendChild(f);
+  loadTimer=setTimeout(()=>{if(testFrame===f)setTestState('No frame load confirmation yet. Unload before the next test.');},15000);
+}
+$('load-player').onclick=()=>loadFrame('empty');
+$('load-static').onclick=()=>loadFrame('hosted static');
+$('load-active').onclick=()=>loadFrame('hosted player');
 $('unload-player').onclick=()=>{
-  clearTimeout(loadTimer);if(testFrame)testFrame.remove();testFrame=null;
-  $('wallpaper').classList.remove('frame-active');$('load-player').disabled=false;$('unload-player').disabled=true;
-  setTestState('Video unloaded. Skip a Spotify song to check whether events recover.');
+  clearTimeout(loadTimer);if(testFrame)testFrame.remove();testFrame=null;lastFrameCounts=null;
+  $('wallpaper').classList.remove('frame-active');frameButtons.forEach(id=>$(id).disabled=false);$('unload-player').disabled=true;
+  setTestState('Frame unloaded. Skip a Spotify song to verify recovery before the next test.');diagnostics();
+};
+$('retry-media').onclick=()=>{
+  const callbacks={Status:onStatus,Properties:onProperties,Thumbnail:onThumbnail,Playback:onPlayback,Timeline:onTimeline};
+  registered.length=0;missing.length=0;errors.length=0;
+  for(const [name,fn] of Object.entries(callbacks))register(name,fn);
+  setTestState('Re-registration attempted. Skip a song and check whether properties events increase.');diagnostics();
 };
 $('toggle-debug').onclick=()=>{const hidden=$('wallpaper').classList.toggle('hide-debug');$('toggle-debug').textContent=hidden?'Show diagnostics':'Hide diagnostics';};
 // Use actual diagnostics height so the player never sits behind the test controls.
