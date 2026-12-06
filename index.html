@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Music Video Wallpaper — Hybrid Prototype 0.5</title>
+<title>Music Video Wallpaper — Hybrid Prototype 0.5.1</title>
 <style>
 :root{color-scheme:dark;--glass:rgba(105,105,110,.25);--border:rgba(255,255,255,.82);--panel-width:680px;--bottom:6vh}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:'Segoe UI',Arial,sans-serif;background:#0e1119;color:#fff;font-variant-numeric:tabular-nums}
@@ -33,14 +33,14 @@
 <body>
 <main id="wallpaper">
 <div id="ambient" aria-hidden="true"></div>
-<div id="hybrid-setup"><strong>v0.5 · Hosted player test</strong><label for="hybrid-url">GitHub Pages player.html URL</label><input id="hybrid-url" type="url" placeholder="https://username.github.io/music-video-wallpaper/player.html" spellcheck="false"><div><button id="hybrid-load" type="button">Load hosted player</button> <button id="hybrid-unload" type="button">Unload</button></div><div id="hybrid-status" role="status">Enter the published player.html URL.</div></div>
+<div id="hybrid-setup"><strong>v0.5.1 · Hosted player test</strong><label for="hybrid-url">GitHub Pages player.html URL</label><input id="hybrid-url" type="url" value="https://nelson7319.github.io/Test/player.html" readonly spellcheck="false"><div><button id="hybrid-load" type="button">Reload hosted player</button> <button id="hybrid-unload" type="button">Unload</button></div><div id="hybrid-status" role="status">The hosted player will load automatically.</div></div>
 <iframe id="hybrid-frame" title="Hosted playback test" allow="fullscreen; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <section id="panel" aria-label="Now playing">
 <img id="cover" alt="Album artwork">
 <div id="track-info"><h1 id="title">Waiting for music</h1><p id="artist">Play a song in Spotify</p><div id="progress" role="progressbar" aria-label="Track position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div id="fill"></div></div><div class="times"><span id="elapsed">--:--</span><span id="duration">--:--</span></div></div>
 </section>
 <div id="tools"><button id="hide" type="button">Hide diagnostics</button></div>
-<div id="notice" role="status" style="white-space:pre-line">v0.5 · Checking media integration…</div>
+<div id="notice" role="status" style="white-space:pre-line">v0.5.1 · Checking media integration…</div>
 </main>
 <script>
 'use strict';
@@ -66,7 +66,7 @@ function render(now=performance.now()) {
   $('progress').setAttribute('aria-valuetext',valid?format(t)+' / '+format(duration):'Timeline unavailable');
 }
 function diagnostics(){
-  $('notice').textContent=['v0.5 · Windows media detection', 'Native listeners: '+registered.length+'/5', 'Media integration: '+(enabled===null?'no status event yet':enabled?'enabled':'disabled'), 'Track: '+(title||'waiting')+' · '+state, 'Artwork: '+(thumbnail?'received':'waiting'), 'Timeline: '+(hasTimeline?'received':'not available yet'), 'Events: '+Object.entries(counts).map(([k,v])=>k+' '+v).join(' / '), missing.length?'Missing API: '+missing.join(', '):'',errors.length?'Registration errors: '+errors.join('; '):''].filter(Boolean).join('\n');
+  $('notice').textContent=['v0.5.1 · Windows media detection', 'Native listeners: '+registered.length+'/5', 'Media integration: '+(enabled===null?'no status event yet':enabled?'enabled':'disabled'), 'Track: '+(title||'waiting')+' · '+state, 'Artwork: '+(thumbnail?'received':'waiting'), 'Timeline: '+(hasTimeline?'received':'not available yet'), 'Events: '+Object.entries(counts).map(([k,v])=>k+' '+v).join(' / '), missing.length?'Missing API: '+missing.join(', '):'',errors.length?'Registration errors: '+errors.join('; '):''].filter(Boolean).join('\n');
 }
 function showTrack(){
   $('title').textContent=enabled===false?'Media integration disabled':title||'Waiting for music';
@@ -84,7 +84,7 @@ $('hide').onclick=()=>{$('tools').style.display='none';$('notice').style.display
 $('panel').ondblclick=()=>{$('tools').style.display='flex';$('notice').style.display='block';};
 showTrack();diagnostics();render();setInterval(()=>render(),100);
 // Optional: set this to your real GitHub Pages player URL before import.
-const HOSTED_PLAYER_URL = '';
+const HOSTED_PLAYER_URL = 'https://nelson7319.github.io/Test/player.html';
 const frame=$('hybrid-frame'), urlInput=$('hybrid-url'), hybridStatus=$('hybrid-status');
 let loadedURL='';
 function loadHosted(){
