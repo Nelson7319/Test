@@ -1,6 +1,70 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Chromium Playback Test</title><style>body{background:#171717;color:#eee;font:16px system-ui;margin:24px;text-align:center}#player{width:min(960px,95vw);height:auto;aspect-ratio:16/9}button{padding:12px 20px;margin:6px;background:#353535;color:white;border:1px solid #888;border-radius:5px;font:inherit}button:disabled{opacity:.4}#status{color:#ddd}</style></head><body><h1>Chromium playback test</h1><div id="player"></div><p id="status">Loading YouTube API…</p><div><button disabled id="play">Play</button><button disabled id="pause">Pause</button><button disabled id="mute">Mute</button><button disabled id="unmute">Unmute</button><button disabled id="seek">Seek to 30 seconds</button></div><script>
-let player;const status=document.getElementById('status');const report=s=>status.textContent=s;
-function onYouTubeIframeAPIReady(){report('Creating player…');player=new YT.Player('player',{videoId:'4NRXx6U8ABQ',playerVars:{origin:location.origin},events:{onReady:()=>{report('Player ready — click Play');document.querySelectorAll('button').forEach(b=>b.disabled=false)},onStateChange:e=>report(({ '-1':'Not started',0:'Ended',1:'Playing',2:'Paused',3:'Buffering',5:'Cued'})[e.data]||String(e.data)),onError:e=>report('YouTube error '+e.data),onAutoplayBlocked:()=>report('Autoplay blocked — click Play')}})}
-for(const [id,fn] of Object.entries({play:()=>player.playVideo(),pause:()=>player.pauseVideo(),mute:()=>player.mute(),unmute:()=>player.unMute(),seek:()=>player.seekTo(30,true)})){document.getElementById(id).onclick=fn}
-</script><script src="https://www.youtube.com/iframe_api" onerror="document.getElementById('status').textContent='YouTube API failed to load'"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Music Video Wallpaper — Visual Prototype</title>
+<style>
+:root{color-scheme:dark;--glass:rgba(105,105,110,.25);--border:rgba(255,255,255,.82);--panel-width:680px;--bottom:6vh}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:'Segoe UI',Arial,sans-serif;background:#0e1119;color:#fff;font-variant-numeric:tabular-nums}
+#wallpaper{position:fixed;inset:0;isolation:isolate;overflow:hidden}
+#ambient{position:absolute;inset:0;background:radial-gradient(ellipse at 72% 35%,#b06a65 0%,#5c3049 23%,transparent 52%),radial-gradient(ellipse at 20% 80%,#143c59 0%,transparent 60%),#111829;overflow:hidden}
+#ambient::before{content:'';position:absolute;inset:-25%;background:conic-gradient(from 30deg at 50% 50%,transparent,#c9746533,transparent,#215b783b,transparent);animation:drift 22s linear infinite;filter:blur(60px)}
+#ambient::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#080b15a8,transparent 50%)}
+@keyframes drift{to{transform:rotate(360deg)}}
+#background-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#wallpaper.has-video #background-video{display:block}
+#wallpaper.has-video #ambient{display:none}
+#panel{position:absolute;z-index:2;bottom:var(--bottom);left:50%;transform:translateX(-50%);width:min(var(--panel-width),calc(100vw - 48px));display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:18px;padding:15px 19px;border:1px solid var(--border);border-radius:10px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 36px #0003}
+#cover{width:88px;height:88px;border:1px solid var(--border);border-radius:3px;overflow:hidden;display:block;object-fit:cover;background:#21202a}
+#track-info{min-width:0}#title{margin:0;font-weight:600;font-size:23px;letter-spacing:.01em;line-height:1.16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#artist{margin:4px 0 13px;color:#ffffffe0;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#progress{height:3px;border-radius:99px;background:#ffffff38;position:relative;overflow:hidden}#fill{height:100%;width:0%;background:#fff;border-radius:99px;transition:width .15s linear}.times{display:flex;justify-content:space-between;font-size:11px;color:#ffffffe0;margin-top:6px;line-height:1}
+#tools{position:absolute;z-index:3;top:14px;right:14px;display:flex;gap:7px;align-items:center;opacity:.68;transition:opacity .2s}#tools:hover,#tools:focus-within{opacity:1}button,.file-btn{font:12px 'Segoe UI',Arial,sans-serif;color:white;background:#181b26aa;border:1px solid #ffffff66;border-radius:5px;padding:7px 11px;cursor:pointer;white-space:nowrap}button:hover,.file-btn:hover{background:#323644}button:focus-visible,.file-btn:focus-within{outline:2px solid white;outline-offset:2px}#file{position:absolute;width:1px;height:1px;opacity:0}#notice{position:absolute;top:52px;right:14px;z-index:3;font-size:12px;max-width:min(350px,85vw);text-align:right;color:#eee;background:#12151b99;padding:6px 9px;border-radius:4px}#notice:empty{display:none}#youtube-area{display:none;position:absolute;inset:12px 24px calc(var(--bottom) + 142px);align-items:center;justify-content:center}#youtube-player{width:100%;height:100%;border:0}#wallpaper.youtube-mode #youtube-area{display:flex}#wallpaper.youtube-mode #tools{top:auto;bottom:10px}#wallpaper.youtube-mode #notice{top:auto;bottom:43px}
+@media(max-width:560px){#panel{width:calc(100vw - 28px);grid-template-columns:64px minmax(0,1fr);padding:12px;gap:12px}#cover{width:64px;height:64px}#title{font-size:18px}#artist{font-size:12px;margin:3px 0 9px}#tools{gap:4px;right:7px}button,.file-btn{font-size:11px;padding:6px 8px}}
+@media(prefers-reduced-motion:reduce){#ambient::before{animation:none}}
+</style>
+</head>
+<body>
+<main id="wallpaper">
+<div id="ambient" aria-hidden="true"></div>
+<video id="background-video" muted playsinline loop preload="metadata"></video>
+<div id="youtube-area"><div id="youtube-player"></div></div>
+<section id="panel" aria-label="Now playing">
+<img id="cover" alt="Illustrative placeholder cover art">
+<div id="track-info"><h1 id="title">Blinding Lights</h1><p id="artist">The Weeknd</p><div id="progress" role="progressbar" aria-label="Track position" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0"><div id="fill"></div></div><div class="times"><span id="elapsed">0:00</span><span id="duration">3:20</span></div></div>
+</section>
+<div id="tools"><button id="toggle" type="button">Pause demo</button><label class="file-btn">Load video<input id="file" type="file" accept="video/*"></label><button id="yt" type="button">YouTube test</button><button id="hide" type="button">Hide tools</button></div>
+<div id="notice" role="status">Visual demo · Spotify not connected</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), wall=$('wallpaper'), video=$('background-video');
+const demo={title:'Blinding Lights',artist:'The Weeknd',duration:200};
+// Original illustrative artwork; not the official album cover.
+const artwork='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#40172a"/><stop offset="1" stop-color="#131522"/></linearGradient><radialGradient id="r"><stop stop-color="#f4b398"/><stop offset="1" stop-color="#a83542"/></radialGradient></defs><path fill="url(#g)" d="M0 0h160v160H0z"/><circle cx="107" cy="55" r="38" fill="url(#r)"/><path fill="#1b1726" d="M0 104 40 75 65 111 94 90 160 126v34H0z"/><path d="M0 141 160 128M0 151 160 138" stroke="#c46161" stroke-opacity=".4"/></svg>';
+$('cover').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artwork);
+let mode='demo', playing=true, position=0, duration=demo.duration, stamp=performance.now(), objectURL=null, ytPlayer=null, ytReady=false, ytScriptRequested=false;
+const format=n=>{n=Math.max(0,Math.floor(Number.isFinite(n)?n:0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
+function render(){const t= Math.max(0,Math.min(duration,position));$('elapsed').textContent=format(t);$('duration').textContent=format(duration);$('fill').style.width=(duration>0?t/duration*100:0)+'%';$('progress').setAttribute('aria-valuemax',Math.round(duration));$('progress').setAttribute('aria-valuenow',Math.round(t));$('toggle').textContent=playing?'Pause '+(mode==='demo'?'demo':'video'):'Play '+(mode==='demo'?'demo':'video');}
+function notice(s){$('notice').textContent=s;}
+function releaseVideo(){video.pause();video.removeAttribute('src');video.load();if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}}
+function stopYouTube(){if(ytReady){try{ytPlayer.stopVideo()}catch(e){}}wall.classList.remove('youtube-mode');}
+function setMode(next){if(mode==='youtube'&&next!=='youtube')stopYouTube();if(mode==='local'&&next!=='local')releaseVideo();mode=next;wall.classList.toggle('has-video',next==='local');wall.classList.toggle('youtube-mode',next==='youtube');position=0;duration=demo.duration;stamp=performance.now();playing=next==='demo';$('yt').textContent=next==='youtube'?'Return to demo':'YouTube test';render();}
+function showDemo(){setMode('demo');notice('Visual demo · Spotify not connected');}
+$('toggle').onclick=()=>{if(mode==='youtube'){if(ytReady){if(playing)ytPlayer.pauseVideo();else ytPlayer.playVideo();}return;}if(mode==='local'){if(video.paused)video.play().catch(e=>notice('Playback blocked: '+e.message));else video.pause();return;}playing=!playing;stamp=performance.now();render();};
+$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;if(mode==='local')releaseVideo();setMode('local');objectURL=URL.createObjectURL(f);video.src=objectURL;video.play().catch(e=>notice('Press Play video: '+e.message));notice('Local video preview · sample track information');$('file').value='';};
+video.addEventListener('loadedmetadata',()=>{if(mode==='local'&&Number.isFinite(video.duration)){duration=video.duration;render();}});video.addEventListener('play',()=>{if(mode==='local'){playing=true;render();}});video.addEventListener('pause',()=>{if(mode==='local'){playing=false;render();}});video.addEventListener('error',()=>{if(mode==='local')notice('Video could not load. Try an MP4 supported by your browser.');});
+// The separate YouTube test retains the official player and places the panel below it.
+// Never cover the embedded player, disable its advertisements, or play it when the demo is selected.
+function startYouTube(){if(mode==='youtube'){showDemo();return;}setMode('youtube');notice('YouTube test · click Play in the player');if(ytReady){ytPlayer.cueVideoById('4NRXx6U8ABQ');return;}if(ytScriptRequested)return;ytScriptRequested=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytScriptRequested=false;notice('YouTube API failed to load');};document.head.appendChild(s);}
+$('yt').onclick=startYouTube;
+window.onYouTubeIframeAPIReady=()=>{const playerVars={playsinline:1};if(/^https?:$/.test(location.protocol))playerVars.origin=location.origin;ytPlayer=new YT.Player('youtube-player',{videoId:'4NRXx6U8ABQ',playerVars,events:{onReady:()=>{ytReady=true;if(mode!=='youtube')stopYouTube();else notice('YouTube ready · use the player controls');},onStateChange:e=>{if(mode!=='youtube'){if(e.data===1)stopYouTube();return;}playing=e.data===1;render();},onError:e=>{if(mode==='youtube')notice('YouTube error '+e.data);}}});};
+$('hide').onclick=()=>{$('tools').hidden=true;$('tools').style.display='none';notice('');};
+// Double-click the music panel to restore the temporary test controls.
+$('panel').ondblclick=()=>{$('tools').hidden=false;$('tools').style.display='flex';};
+function tick(now){const delta=Math.max(0,(now-stamp)/1000);stamp=now;if(mode==='demo'&&playing)position=(position+delta)%duration;else if(mode==='local'){position=video.currentTime;}else if(mode==='youtube'&&ytReady){try{position=ytPlayer.getCurrentTime()||0;duration=ytPlayer.getDuration()||demo.duration;}catch(e){}}render();requestAnimationFrame(tick);}
+render();requestAnimationFrame(tick);
+</script>
+</body>
+</html>
